@@ -1,0 +1,95 @@
+// src/components/layout/Header.tsx
+import React from 'react';
+import { Sun, Moon, Compass } from 'lucide-react';
+import { ThemeMode } from '../../hooks/useTheme';
+
+export type AppRoute = 'home' | 'ww1' | 'ww2';
+
+interface Props {
+  route: AppRoute;
+  onNavigate: (route: AppRoute) => void;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
+}
+
+export const Header: React.FC<Props> = ({ route, onNavigate, theme, onToggleTheme }) => {
+  const navBase =
+    'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition focus-visible:outline';
+
+  return (
+    <header className="sticky top-0 z-40 safe-top border-b border-stone-300/80 dark:border-stone-800 backdrop-blur bg-stone-50/90 dark:bg-stone-950/90 text-stone-900 dark:text-stone-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:px-3 focus:py-2 focus:bg-stone-900 focus:text-white focus:rounded"
+      >
+        Aller au contenu principal
+      </a>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => onNavigate('home')}
+          className="inline-flex items-center gap-2.5 text-left group"
+        >
+          <Compass className="w-5 h-5 opacity-80 group-hover:rotate-12 transition-transform" />
+          <div>
+            <span className="font-serif text-base sm:text-lg font-semibold block leading-none">
+              Atlas 1914–1945
+            </span>
+            <span className="font-mono text-[10px] uppercase tracking-widest opacity-65">
+              Infographies historiques
+            </span>
+          </div>
+        </button>
+
+        <nav aria-label="Navigation principale" className="flex items-center gap-1 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('home')}
+            aria-current={route === 'home' ? 'page' : undefined}
+            className={`${navBase} ${
+              route === 'home'
+                ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
+                : 'hover:bg-stone-200 dark:hover:bg-stone-800'
+            }`}
+          >
+            Accueil
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('ww1')}
+            aria-current={route === 'ww1' ? 'page' : undefined}
+            className={`${navBase} ${
+              route === 'ww1'
+                ? 'bg-ww1-horizon text-white'
+                : 'hover:bg-ww1-surface dark:hover:bg-ww1-surfaceDark'
+            }`}
+          >
+            1914–1918
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('ww2')}
+            aria-current={route === 'ww2' ? 'page' : undefined}
+            className={`${navBase} ${
+              route === 'ww2'
+                ? 'bg-ww2-crimson text-white'
+                : 'hover:bg-ww2-surface dark:hover:bg-ww2-surfaceDark'
+            }`}
+          >
+            1939–1945
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'light' ? 'Activer le mode sombre' : 'Activer le mode clair'}
+            className="ml-1 p-2 rounded-md border border-stone-300 dark:border-stone-700 hover:bg-stone-200/70 dark:hover:bg-stone-800"
+          >
+            {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+          </button>
+        </nav>
+      </div>
+    </header>
+  );
+};

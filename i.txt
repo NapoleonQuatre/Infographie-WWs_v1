@@ -1,0 +1,14 @@
+# .gitignore
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+
+# Android / Capacitor
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+*.jks
+*.keystore
