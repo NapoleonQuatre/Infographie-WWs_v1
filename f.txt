@@ -1,0 +1,16 @@
+
+---
+
+## 2. Envoyer sur GitHub et publier le site (2 options)
+
+Avant d’envoyer sur GitHub, exécutez une fois `npm install && npm run build` dans le dossier du projet pour vérifier que tout compile proprement et générer `package-lock.json`.
+
+### Option A — Avec GitHub CLI (`gh`), la plus rapide
+
+```bash
+cd atlas-guerres-mondiales
+npm install && npm run build
+git init -b main
+git add .
+git commit -m "Initialisation Atlas 1914-1945 (95 infographies)"
+gh repo create atlas-guerres-mondiales --public --source=. --remote=origin --push

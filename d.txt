@@ -1,0 +1,15 @@
+# Atlas 1914–1945 · Infographies interactives des deux guerres mondiales
+
+Application web éditoriale et muséale consacrée aux deux guerres mondiales (React, TypeScript, Tailwind CSS).
+
+## Contenu
+- **Frise continue 1914–1945** en page d’accueil.
+- **Première Guerre mondiale (1914–1918)** : 40 infographies réparties en 5 catégories (*Origines, Déroulement, Combattre, Sociétés, Bilan*).
+- **Seconde Guerre mondiale (1939–1945)** : 55 infographies réparties en 5 catégories (*Origines, Déroulement, Occupations et crimes, Sociétés, Bilan*).
+- **6 formats interactifs** : frises zoomables, cartes SVG schématiques à curseur temporel, graphiques avec infobulles, schémas à points cliquables, comparateurs avant/après et fiches dépliables.
+- **Navigation complète** : sommaire par catégorie, recherche, filtres, progression de lecture (`localStorage`), mode clair/sombre et navigation clavier.
+
+## Lancer en local
+```bash
+npm install
+npm run dev
