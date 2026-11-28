@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atlas 1914–1945 · Les deux guerres mondiales en infographies</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              serif: ['Georgia', 'Cambria', 'Times New Roman', 'serif'],
+              sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+              mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+            },
+            colors: {
+              ww1: {
+                paper: '#F6F1E7',
+                paperDark: '#191612',
+                surface: '#EDE4D3',
+                surfaceDark: '#241F19',
+                border: '#CBBBA0',
+                borderDark: '#41372B',
+                sepia: '#6E5334',
+                horizon: '#476A82',
+              },
+              ww2: {
+                paper: '#F2F3F5',
+                paperDark: '#121417',
+                surface: '#E4E7EC',
+                surfaceDark: '#1D2127',
+                border: '#C4C9D2',
+                borderDark: '#333942',
+                crimson: '#8C1D24',
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      html { scroll-behavior: smooth; }
+      :focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
+    </style>
+  </head>
+  <body class="bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100 antialiased">
+    <div id="app"></div>
+
+    <script>
+      /* =========================================================
+         DONNÉES HISTORIQUES VÉRIFIÉES (6 FORMATS + FRISE 1914-1945)
+         ========================================================= */
+      const HOME_TIMELINE = [
+        { year: '1914', date: '28 juin – 4 août 1914', title: 'Attentat de Sarajevo et déclenchement de la Grande Guerre', war: 'ww1', summary: 'L’assassinat de l’archiduc François-Ferdinand déclenche la crise de juillet ; en 37 jours, les alliances embrasent l’Europe.' },
+        { year: '1916', date: 'Fév. – nov. 1916', title: 'Guerre d’usure : Verdun et la Somme', war: 'ww1', summary: 'L’artillerie industrielle et les assauts massifs provoquent des centaines de milliers de pertes sans percée décisive.' },
+        { year: '1917', date: 'Mars – nov. 1917', title: 'Révolutions russes et entrée des États-Unis', war: 'ww1', summary: 'La Russie s’effondre avant Brest-Litovsk (1918), tandis que l’entrée américaine modifie l’équilibre industriel et militaire.' },
+        { year: '1918–1920', date: '11 nov. 1918 – 1923', title: 'Armistice et traités de paix', war: 'ww1', summary: 'Quatre empires disparaissent (allemand, austro-hongrois, russe, ottoman). Les traités et la SDN redessinent la carte.' },
+        { year: '1929–1938', date: 'Oct. 1929 – sept. 1938', title: 'Crise de 1929, totalitarismes et marche à la guerre', war: 'interwar', summary: 'La Grande Dépression fragilise les démocraties : expansion japonaise en Chine, réarmement nazi et accords de Munich.' },
+        { year: '1939–1940', date: '1er sept. 1939 – juin 1940', title: 'Pologne, drôle de guerre et défaite de la France', war: 'ww2', summary: 'Invasion de la Pologne, conquête de l’Europe de l’Ouest et résistance britannique lors de la bataille d’Angleterre.' },
+        { year: '1941', date: '22 juin & 7 déc. 1941', title: 'Barbarossa et Pearl Harbor : guerre planétaire', war: 'ww2', summary: 'L’invasion de l’URSS ouvre une guerre d’anéantissement à l’Est ; Pearl Harbor entraîne les États-Unis dans le conflit.' },
+        { year: '1942–1943', date: 'Juin 1942 – fév. 1943', title: 'Tournants : Midway, El-Alamein et Stalingrad', war: 'ww2', summary: 'Les forces de l’Axe perdent l’initiative dans le Pacifique, en Afrique du Nord et sur la Volga.' },
+        { year: '1944–1945', date: '6 juin 1944 – 2 sept. 1945', title: 'Libération, chute du IIIe Reich et capitulation du Japon', war: 'ww2', summary: 'Normandie et Bagration écrasent l’Allemagne (8 mai 1945) ; Hiroshima, Nagasaki et la Mandchourie mènent à la capitulation japonaise (2 sept.).' }
+      ];
+
+      const CATEGORIES = {
+        ww1: [
+          { id: 'origines', title: 'Origines' },
+          { id: 'deroulement', title: 'Déroulement' },
+          { id: 'combattre', title: 'Combattre' },
+          { id: 'societes', title: 'Sociétés' },
+          { id: 'bilan', title: 'Bilan' }
+        ],
+        ww2: [
+          { id: 'origines', title: 'Origines' },
+          { id: 'deroulement', title: 'Déroulement' },
+          { id: 'occupations-crimes', title: 'Occupations et crimes' },
+          { id: 'societes', title: 'Sociétés' },
+          { id: 'bilan', title: 'Bilan' }
+        ]
+      };
+
+      const FORMAT_LABELS = {
+        timeline: 'Frise zoomable',
+        map: 'Carte schématique temporelle',
+        chart: 'Graphique interactif',
+        diagram: 'Schéma à points cliquables',
+        comparator: 'Comparateur avant/après',
+        cards: 'Fiches dépliables'
+      };
+
+      const INFOGRAPHICS = [
+        {
+          id: 'ww1-sarajevo-engrenage',
+          war: 'ww1',
+          category: 'origines',
+          format: 'timeline',
+          title: 'Sarajevo et l’engrenage diplomatique de juillet 1914',
+          dates: '28 juin – 4 août 1914',
+          historicalContext: 'En trente-sept jours, une crise balkanique née d’un attentat en Bosnie se transforme en guerre continentale puis impériale sous la pression des alliances et des calendriers ferroviaires de mobilisation.',
+          visual: {
+            type: 'timeline',
+            startLabel: '28 juin 1914',
+            endLabel: '4 août 1914',
+            events: [
+              { id: 's1', dateLabel: '28 juin', pos: 3, actor: 'Bosnie (Autriche-Hongrie)', title: 'Attentat de Sarajevo', summary: 'L’archiduc héritier François-Ferdinand et son épouse Sophie sont assassinés par Gavrilo Princip, jeune nationaliste serbe de Bosnie.', impact: 'Vienne juge la Serbie politiquement responsable et prépare une riposte.' },
+              { id: 's2', dateLabel: '5–6 juillet', pos: 20, actor: 'Allemagne → Vienne', title: 'Le « chèque en blanc » allemand', summary: 'Guillaume II et le chancelier Bethmann Hollweg assurent Vienne de leur soutien total même si la Russie intervient.', impact: 'L’Autriche-Hongrie rédige un ultimatum conçu pour être rejeté.' },
+              { id: 's3', dateLabel: '23 juillet', pos: 54, actor: 'Autriche-Hongrie → Serbie', title: 'Ultimatum à la Serbie (48 h)', summary: 'Vienne exige notamment la participation d’agents austro-hongrois à l’enquête judiciaire sur le sol serbe (article 6).', impact: 'Belgrade accepte presque tout le 25 juillet sauf l’ingérence judiciaire ; Vienne rompt les relations.' },
+              { id: 's4', dateLabel: '28 juillet', pos: 69, actor: 'Autriche-Hongrie', title: 'Déclaration de guerre à la Serbie', summary: 'Vienne déclare la guerre par télégramme ouvert pour bloquer toute médiation des puissances.', impact: 'La Russie décide de ne plus céder comme en 1908–1909.' },
+              { id: 's5', dateLabel: '30 juillet', pos: 78, actor: 'Empire russe', title: 'Mobilisation générale russe', summary: 'Nicolas II signe l’ordre de mobilisation générale face aux craintes de désorganisation ferroviaire d’une mobilisation partielle.', impact: 'L’état-major allemand estime son calendrier menacé ; le 31 juillet, Jean Jaurès est assassiné à Paris.' },
+              { id: 's6', dateLabel: '1er–3 août', pos: 89, actor: 'France · Allemagne · Russie', title: 'Mobilisations et déclarations de guerre', summary: '1er août : mobilisations générales française et allemande ; guerre Allemagne–Russie. 3 août : l’Allemagne déclare la guerre à la France.', impact: 'Le plan allemand à l’Ouest impose la traversée de la Belgique neutre.' },
+              { id: 's7', dateLabel: '4 août', pos: 97, actor: 'Allemagne · Belgique · UK', title: 'Invasion de la Belgique et entrée britannique', summary: 'Les troupes allemandes entrent en Belgique. Garante de sa neutralité (1839), la Grande-Bretagne entre en guerre à 23 h GMT.', impact: 'Les grandes puissances européennes et leurs empires mondiaux sont engagés.' }
+            ]
+          },
+          keyFacts: [
+            'En 37 jours (28 juin – 4 août 1914), une crise régionale devient une guerre européenne et mondiale.',
+            'Dans la doctrine militaire de 1914, mobiliser revient à enclencher des plans ferroviaires quasi irréversibles.',
+            'La violation de la neutralité belge le 4 août lève les divisions britanniques et entraîne tout l’Empire britannique.'
+          ],
+          shortExplanation: 'La crise de juillet résulte d’une succession de paris risqués pris par les gouvernements et états-majors (rôle clé de Vienne et de Berlin, réactions actives de Saint-Pétersbourg, Paris et Londres), sans automatisme mécanique ni coupable unique.',
+          sources: ['Christopher Clark, Les Somnambules, Flammarion, 2013', 'Jean-Jacques Becker, L’Année 14, Armand Colin, 2004', 'Annika Mombauer, « July Crisis 1914 », 1914-1918-Online']
+        },
+        {
+          id: 'ww1-tranchee',
+          war: 'ww1',
+          category: 'combattre',
+          format: 'diagram',
+          title: 'Anatomie d’un secteur de tranchées sur le front occidental',
+          dates: 'Fin 1914 – 1918',
+          historicalContext: 'Après l’échec de la guerre de mouvement à l’automne 1914, le front occidental se fige sur environ 700 à 765 km de la mer du Nord à la Suisse dans un réseau fortifié en profondeur.',
+          visual: {
+            type: 'diagram',
+            hotspots: [
+              { id: 't1', n: 1, x: 11, y: 39, title: 'Le no man’s land', role: 'Zone tampon balayée par les tirs', detail: 'Espace de 30 à 500 m entre les deux premières lignes, labouré d’obus et parcouru la nuit par des patrouilles.' },
+              { id: 't2', n: 2, x: 22, y: 34, title: 'Réseaux de fils barbelés', role: 'Freinage des assauts', detail: 'Réseaux profonds de 10 à 30 m fixés sur piquets « queues de cochon » devant être détruits par l’artillerie avant l’attaque.' },
+              { id: 't3', n: 3, x: 32, y: 31, title: 'Parapet et sacs de terre', role: 'Protection des guetteurs', detail: 'Talus surélevé doté de créneaux blindés et de périscopes pour observer sans s’exposer aux tireurs d’élite.' },
+              { id: 't4', n: 4, x: 39, y: 56, title: 'Tranchée de première ligne', role: 'Position de contact (~2 m de profondeur)', detail: 'Tracée en crémaillère pour éviter les tirs d’enfilade, munie de caillebotis au fond pour évacuer l’eau et la boue.' },
+              { id: 't5', n: 5, x: 48, y: 78, title: 'Sape et abri souterrain', role: 'Protection contre les bombardements', detail: 'Creusés à 4–10 m sous terre avec rondins ou béton pour abriter les hommes au repos, les munitions et les postes de secours.' },
+              { id: 't6', n: 6, x: 64, y: 58, title: 'Boyau de communication', role: 'Liaison sinueuse avec l’arrière', detail: 'Tranchée perpendiculaire permettant relèves, ravitaillement et évacuation des blessés à couvert.' },
+              { id: 't7', n: 7, x: 84, y: 54, title: 'Lignes de soutien et de réserve', role: 'Défense échelonnée en profondeur', detail: 'Positions arrière accueillant renforts, mitrailleuses et états-majors pour enrayer toute percée.' }
+            ]
+          },
+          keyFacts: [
+            'Le front occidental s’étend sur environ 700 à 765 km de la mer du Nord à la frontière suisse.',
+            'Une tranchée est toujours brisée en crémaillère ou zigzag pour contenir les éclats d’obus et les tirs d’enfilade.',
+            'L’entretien permanent contre la boue, l’effondrement et les obus occupe l’essentiel du temps des combattants.'
+          ],
+          shortExplanation: 'La stabilisation résulte de la supériorité écrasante de la puissance de feu défensive (mitrailleuses, artillerie rapide, barbelés) sur l’infanterie à découvert.',
+          sources: ['Musée de la Grande Guerre du Pays de Meaux', 'Musée de l’Armée (Paris)', 'François Cochet, Survivre au front 1914–1918']
+        },
+        {
+          id: 'ww1-pertes',
+          war: 'ww1',
+          category: 'bilan',
+          format: 'chart',
+          title: 'Les pertes humaines de la Première Guerre mondiale par grand belligérant',
+          dates: '1914 – 1918',
+          historicalContext: 'Sur 70 à 74 millions de mobilisés, la Grande Guerre tue environ 9,7 à 10 millions de militaires et 8 à 10 millions de civils (~18,6 à 20 millions au total, hors pandémie grippale de 1918 prise isolément).',
+          visual: {
+            type: 'chart',
+            primaryLabel: 'Morts & disparus militaires (milliers)',
+            secondaryLabel: 'Pertes civiles estimées (milliers)',
+            data: [
+              { id: 'de', label: 'Allemagne', camp: 'Empires centraux', v1: 2037, t1: '~2,04 M mil.', v2: 426, t2: '426k–760k civils (blocus)', note: 'Sanitätsbericht (2 036 897 militaires). Écart civil selon l’imputation du blocus allié.' },
+              { id: 'ru', label: 'Empire russe', camp: 'Alliés', v1: 1811, t1: '1,81–2,25 M mil.', v2: 1500, t2: '~1,5 M civils', note: 'Archives fragmentaires après 1917 ; hors guerre civile russe (1918–1922).' },
+              { id: 'fr', label: 'France (& Empire)', camp: 'Alliés', v1: 1398, t1: '1,39–1,5 M mil.', v2: 300, t2: '~300k civils', note: '~1,398 M recensés (Huber 1931) ; ~1,5 M avec décès dans les 6 mois après l’armistice (Héran, INED 2014).' },
+              { id: 'ah', label: 'Autriche-Hongrie', camp: 'Empires centraux', v1: 1100, t1: '1,1–1,4 M mil.', v2: 467, t2: '~467k civils', note: 'Estimations Grebler & Winkler (1940).' },
+              { id: 'uk', label: 'Royaume-Uni & Empire', camp: 'Alliés', v1: 885, t1: '885k–995k mil.', v2: 109, t2: '~109k civils', note: '876 084 sur les théâtres d’opérations ; près d’1 million avec l’ensemble des dominions/colonies.' },
+              { id: 'ot', label: 'Empire ottoman', camp: 'Empires centraux', v1: 772, t1: '772k–800k mil.', v2: 3200, t2: '3–4,2 M civils (dont génocide arménien)', note: 'Inclut le génocide des Arméniens (800 000 à 1,5 M de victimes), Assyriens, Grecs et famines du Levant.' },
+              { id: 'it', label: 'Italie', camp: 'Alliés', v1: 651, t1: '~651k mil.', v2: 589, t2: '~589k civils', note: '651 010 militaires (Mortara 1925).' },
+              { id: 'us', label: 'États-Unis', camp: 'Puissance associée', v1: 117, t1: '~116,5k–117k mil.', v2: 1, t2: 'Pertes civiles infimes', note: '~53 400 tués au combat et ~63 000 morts par maladie (grippe de 1918).' }
+            ]
+          },
+          keyFacts: [
+            'Environ 18,6 à 20 millions de morts au total (militaires et civils) et près de 21 millions de militaires blessés.',
+            'Environ deux tiers des morts au combat sur le front occidental sont tués par l’artillerie.',
+            'En proportion des mobilisés, la Serbie et la France (~16,8 % à 18 % des incorporés) sont parmi les pays les plus durement frappés.'
+          ],
+          shortExplanation: 'La mortalité varie selon les pays et l’effondrement de certains États (Russie, Autriche-Hongrie, Empire ottoman), expliquant l’usage indispensable de fourchettes historiographiques.',
+          sources: ['Jay Winter & Antoine Prost, Penser la Grande Guerre, Seuil, 2004', 'François Héran, Population & Sociétés, INED, n° 510, 2014']
+        },
+        {
+          id: 'ww1-frontieres',
+          war: 'ww1',
+          category: 'bilan',
+          format: 'comparator',
+          title: 'L’Europe avant et après les traités : empires démembrés et nouveaux États',
+          dates: '1914 vs 1923',
+          historicalContext: 'Entre 1917 et 1923, quatre empires multinationaux s’effondrent et les traités de Paris (Versailles, Saint-Germain, Neuilly, Trianon, Sèvres puis Lausanne) redessinent la carte européenne.',
+          visual: {
+            type: 'comparator',
+            beforeLabel: '1914 · Europe des grands empires',
+            afterLabel: '1923 · Europe des traités',
+            beforeShort: '1914',
+            afterShort: '1923',
+            territories: [
+              { id: 'fr', name: 'France', path: 'M 90,150 L 210,145 L 225,215 L 205,270 L 110,275 L 80,210 Z', b: '#5D7A8C', a: '#476A82', x: 145, y: 215, bs: 'Frontière de 1871 (sans Alsace-Moselle)', as: 'Récupère l’Alsace-Moselle (Versailles, 1919)' },
+              { id: 'de', name: 'Allemagne', path: 'M 235,90 L 415,85 L 430,145 L 365,175 L 335,215 L 235,215 Z', b: '#8E7351', a: '#A38B6D', x: 315, y: 145, bs: 'Empire allemand (Reich) unitaire', as: 'République de Weimar : perd ~13 % du territoire et ses colonies ; corridor de Dantzig' },
+              { id: 'pl', name: 'Pologne', path: 'M 380,105 L 495,100 L 505,185 L 385,185 Z', b: '#7C6C5A', a: '#5E8A6E', x: 445, y: 145, bs: 'Partagée entre 3 empires', as: 'État polonais restauré (1918–1921)' },
+              { id: 'cz', name: 'Tchécoslovaquie', path: 'M 320,190 L 445,190 L 445,230 L 320,230 Z', b: '#A88255', a: '#6E93AB', x: 382, y: 213, bs: 'Provinces austro-hongroises', as: 'Nouvel État souverain (1918)' },
+              { id: 'ah', name: 'Autriche & Hongrie', path: 'M 295,230 L 455,230 L 455,305 L 295,305 Z', b: '#A88255', a: '#B89E7C', x: 375, y: 268, bs: 'Double monarchie (~51 M hab.)', as: 'Autriche (~6,5 M hab.) et Hongrie amputée des 2/3 (Trianon)' },
+              { id: 'yu', name: 'Yougoslavie', path: 'M 315,305 L 430,305 L 420,395 L 325,380 Z', b: '#9C7853', a: '#4D7C73', x: 370, y: 350, bs: 'Serbie & provinces slaves', as: 'Royaume des Serbes, Croates et Slovènes (1918)' },
+              { id: 'urss', name: 'URSS (ex-Russie)', path: 'M 555,20 L 735,20 L 735,310 L 555,310 Z', b: '#7D6A58', a: '#8A564D', x: 645, y: 165, bs: 'Empire russe des Romanov', as: 'URSS (1922) ; indépendance Finlande & États baltes' },
+              { id: 'tr', name: 'Turquie', path: 'M 520,335 L 725,335 L 725,420 L 520,420 Z', b: '#947452', a: '#9B6F4B', x: 620, y: 380, bs: 'Empire ottoman', as: 'République de Turquie (Lausanne, 1923) ; mandats SDN au Proche-Orient' }
+            ]
+          },
+          keyFacts: [
+            'Quatre empires disparaissent entre 1917 et 1923 : russe, allemand, austro-hongrois et ottoman.',
+            'Neuf États apparaissent ou renaissent en Europe centrale et orientale.',
+            'De nombreuses minorités nationales subsistent dans les nouveaux États, nourrissant les tensions de l’entre-deux-guerres.'
+          ],
+          shortExplanation: 'Négociés à Paris sans les vaincus ni la Russie soviétique, les traités imposent des compromis instables entre sécurité française, équilibre britannique et droit des peuples.',
+          sources: ['Margaret MacMillan, Les Artisans de la paix, JC Lattès, 2006', 'FranceArchives, Dossier Versailles']
+        },
+        {
+          id: 'ww2-territoires-controles',
+          war: 'ww2',
+          category: 'deroulement',
+          format: 'map',
+          title: 'Évolution des territoires contrôlés en Europe et Afrique du Nord',
+          dates: 'Septembre 1939 – Mai 1945',
+          historicalContext: 'L’Europe bascule des victoires éclairs de l’Axe (1939–1942) à l’apogée de l’occupation continentale, puis au retournement allié de l’automne 1942 jusqu’à la capitulation du IIIe Reich en mai 1945.',
+          visual: {
+            type: 'map',
+            schematicNote: 'Carte schématique simplifiée par grands ensembles géographiques ; les limites de fronts dynamiques sont synthétiques.',
+            legend: {
+              axis: { label: 'Axe et territoires occupés', color: '#8C1D24' },
+              vichy: { label: 'France de Vichy (1940–1942)', color: '#B7791F' },
+              allies: { label: 'Alliés occidentaux / libérés', color: '#2B6CB0' },
+              ussr: { label: 'URSS', color: '#9B2C2C' },
+              contested: { label: 'Zones de front / basculement', color: '#6B46C1' },
+              neutral: { label: 'États neutres', color: '#64748B' }
+            },
+            regions: [
+              { id: 'uk', name: 'Royaume-Uni', path: 'M 95,95 L 155,95 L 160,175 L 95,180 Z', x: 127, y: 140 },
+              { id: 'nord', name: 'Danemark / Norvège', path: 'M 265,20 L 385,20 L 365,115 L 255,115 Z', x: 318, y: 68 },
+              { id: 'suede', name: 'Suède (neutre)', path: 'M 385,20 L 450,20 L 435,120 L 370,115 Z', x: 408, y: 70 },
+              { id: 'frn', name: 'France occ. / Benelux', path: 'M 140,185 L 260,175 L 260,245 L 135,245 Z', x: 198, y: 215 },
+              { id: 'frs', name: 'France Sud', path: 'M 145,245 L 260,245 L 255,295 L 160,295 Z', x: 205, y: 272 },
+              { id: 'de', name: 'Reich allemand', path: 'M 260,130 L 390,130 L 395,235 L 260,235 Z', x: 325, y: 185 },
+              { id: 'it', name: 'Italie', path: 'M 265,250 L 345,250 L 360,355 L 295,355 Z', x: 315, y: 302 },
+              { id: 'pl', name: 'Pologne & Est central', path: 'M 390,130 L 505,130 L 505,235 L 395,235 Z', x: 450, y: 185 },
+              { id: 'blk', name: 'Balkans & Grèce', path: 'M 365,240 L 495,240 L 485,365 L 385,360 Z', x: 432, y: 302 },
+              { id: 'urss1', name: 'URSS occ.', path: 'M 505,80 L 635,80 L 635,295 L 505,295 Z', x: 570, y: 190 },
+              { id: 'urss2', name: 'URSS arrière', path: 'M 635,55 L 775,55 L 775,305 L 635,305 Z', x: 705, y: 185 },
+              { id: 'afn', name: 'Maghreb', path: 'M 75,380 L 295,380 L 295,465 L 75,465 Z', x: 185, y: 425 },
+              { id: 'egy', name: 'Libye & Égypte', path: 'M 295,385 L 525,385 L 525,470 L 295,470 Z', x: 410, y: 428 }
+            ],
+            steps: [
+              { date: 'Automne 1939', title: 'Partage de la Pologne et drôle de guerre', summary: 'L’Allemagne et l’URSS se partagent la Pologne ; le front ouest reste immobile.', states: { uk:'allies', nord:'neutral', suede:'neutral', frn:'allies', frs:'allies', de:'axis', it:'neutral', pl:'contested', blk:'neutral', urss1:'ussr', urss2:'ussr', afn:'allies', egy:'contested' } },
+              { date: 'Été 1940', title: 'Triomphe allemand à l’Ouest', summary: 'Défaite de la France et du Benelux ; le Royaume-Uni résiste seul face à l’Axe en Europe occidentale.', states: { uk:'allies', nord:'axis', suede:'neutral', frn:'axis', frs:'vichy', de:'axis', it:'axis', pl:'axis', blk:'neutral', urss1:'ussr', urss2:'ussr', afn:'vichy', egy:'contested' } },
+              { date: 'Automne 1942', title: 'Apogée de l’Axe avant le tournant', summary: 'L’Axe domine de l’Atlantique à la Volga avant El-Alamein, Torch (AFN) et Stalingrad.', states: { uk:'allies', nord:'axis', suede:'neutral', frn:'axis', frs:'axis', de:'axis', it:'axis', pl:'axis', blk:'axis', urss1:'axis', urss2:'contested', afn:'allies', egy:'contested' } },
+              { date: 'Été 1944', title: 'Normandie, Provence et Bagration', summary: 'Les Alliés débarquent en France et libèrent Rome tandis que l’Armée rouge atteint la Vistule.', states: { uk:'allies', nord:'axis', suede:'neutral', frn:'allies', frs:'allies', de:'axis', it:'contested', pl:'contested', blk:'contested', urss1:'ussr', urss2:'ussr', afn:'allies', egy:'allies' } },
+              { date: 'Mai 1945', title: 'Effondrement du IIIe Reich', summary: 'Jonction sur l’Elbe (25 avril), chute de Berlin (2 mai) et capitulation le 8 mai 1945.', states: { uk:'allies', nord:'allies', suede:'neutral', frn:'allies', frs:'allies', de:'contested', it:'allies', pl:'ussr', blk:'ussr', urss1:'ussr', urss2:'ussr', afn:'allies', egy:'allies' } }
+            ]
+          },
+          keyFacts: [
+            'De juin 1940 à l’automne 1942, l’Axe contrôle presque toute l’Europe continentale.',
+            'Le basculement intervient en octobre–novembre 1942 (El-Alamein, Torch, Stalingrad).',
+            'En 1944–1945, l’étau sur trois fronts (Est, Ouest, Italie) conduit à l’occupation complète de l’Allemagne.'
+          ],
+          shortExplanation: 'La géographie du conflit passe de conquêtes rapides à une guerre d’attrition totale dont l’issue en 1945 dessine déjà les zones de la guerre froide.',
+          sources: ['USHMM, World War II in Europe', 'Encyclopaedia Britannica', 'Antony Beevor, La Seconde Guerre mondiale']
+        },
+        {
+          id: 'ww2-shoah',
+          war: 'ww2',
+          category: 'occupations-crimes',
+          format: 'cards',
+          title: 'La Shoah : persécutions, mise en œuvre de l’extermination et bilan',
+          dates: '1933 – 1945 (génocide : 1941 – 1945)',
+          historicalContext: 'La « Solution finale » vise l’anéantissement physique total des Juifs d’Europe par l’exclusion juridique, l’enfermement en ghettos, les fusillades à l’Est et les centres de mise à mort.',
+          visual: {
+            type: 'cards',
+            cards: [
+              { id: 'sh1', phase: 'Étape 1', period: '1933–1939', title: 'Exclusion juridique et Nuit de Cristal', stat: 'Lois de Nuremberg (1935) · Pogrom de nov. 1938', summary: 'Privation de citoyenneté, spoliation économique et internement d’environ 30 000 hommes juifs après la Nuit de Cristal.' },
+              { id: 'sh2', phase: 'Étape 2', period: '1939–1941', title: 'Enfermement dans les ghettos en Pologne', stat: '~800 000 morts de faim et typhus', summary: 'Plus de 2 millions de Juifs polonais parqués dans des ghettos fermés (Varsovie, Łódź) sous rationnement mortifère.' },
+              { id: 'sh3', phase: 'Étape 3', period: 'À partir de juin 1941', title: 'La « Shoah par balles » à l’Est', stat: '~1,3 à 1,5 million de victimes fusillées', summary: 'Einsatzgruppen, police allemande, Wehrmacht et auxiliaires massacrent des communautés entières dans des fosses communes (Babi Yar : 33 771 morts en deux jours).' },
+              { id: 'sh4', phase: 'Étape 4', period: 'Fin 1941–1945', title: 'Wannsee et centres de mise à mort', stat: '~2,7 à 3 millions de victimes gazées', summary: 'Six centres principaux en Pologne occupée : Chełmno, Bełżec, Sobibór, Treblinka, Majdanek et Auschwitz-Birkenau (~1–1,1 M de victimes juives), suivis des marches de la mort.' },
+              { id: 'sh5', phase: 'Bilan', period: 'Estimations', title: 'Un génocide de 5 à 6 millions de victimes juives', stat: 'Fourchette scientifique : 5,1 à ~6 millions', summary: 'Raul Hilberg (~5,1 M), Wolfgang Benz (5,29–6 M), Yad Vashem (5,59–5,86 M) : environ deux tiers des Juifs d’Europe sont assassinés.' }
+            ]
+          },
+          keyFacts: [
+            'Entre 5 et 6 millions de Juifs européens (dont ~1,5 million d’enfants) sont assassinés entre 1941 et 1945.',
+            'L’extermination combine ghettos affamés, « Shoah par balles » à l’Est et gazage industriel dans six centres de mise à mort.',
+            'L’ensemble de l’appareil d’État du Reich et la collaboration d’États satellites ou occupés (dont Vichy en France : ~76 000 déportés) sont mobilisés.'
+          ],
+          shortExplanation: 'La Shoah se singularise par la volonté d’anéantissement total, sans limite territoriale ni utilitaire, poursuivie jusqu’aux derniers jours du IIIe Reich en 1945.',
+          sources: ['Raul Hilberg, La Destruction des Juifs d’Europe', 'Saul Friedländer, L’Allemagne nazie et les Juifs', 'Mémorial de la Shoah & Yad Vashem']
+        }
+      ];
+
+      /* =========================================================
+         ÉTAT GLOBAL & PERSISTANCE
+         ========================================================= */
+      const savedTheme = localStorage.getItem('atlas-standalone-theme') || 'light';
+      const savedRead = JSON.parse(localStorage.getItem('atlas-standalone-read') || '{"ww1":[],"ww2":[]}');
+
+      const state = {
+        route: 'home',
+        theme: savedTheme,
+        milestoneIdx: 0,
+        search: '',
+        category: 'all',
+        format: 'all',
+        readIds: savedRead,
+        visState: {}
+      };
+
+      if (state.theme === 'dark') document.documentElement.classList.add('dark');
+
+      function getVis(id, defaults) {
+        if (!state.visState[id]) state.visState[id] = { ...defaults };
+        return state.visState[id];
+      }
+
+      function esc(str) {
+        return String(str).replace(/[&<>"']/g, s => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[s]));
+      }
+
+      function toggleTheme() {
+        state.theme = state.theme === 'light' ? 'dark' : 'light';
+        document.documentElement.classList.toggle('dark', state.theme === 'dark');
+        localStorage.setItem('atlas-standalone-theme', state.theme);
+        render();
+      }
+
+      function navigate(route) {
+        stopMapAnimation();
+        state.route = route;
+        state.category = 'all';
+        state.format = 'all';
+        state.search = '';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        render();
+      }
+
+      function toggleRead(war, id) {
+        const list = state.readIds[war] || [];
+        state.readIds[war] = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
+        localStorage.setItem('atlas-standalone-read', JSON.stringify(state.readIds));
+        render();
+      }
+
+      let mapTimer = null;
+      function stopMapAnimation() {
+        if (mapTimer) { clearInterval(mapTimer); mapTimer = null; }
+        Object.values(state.visState).forEach(v => { if (v.playing) v.playing = false; });
+      }
+
+      /* =========================================================
+         RENDU DES 6 FORMATS INTERACTIFS
+         ========================================================= */
+      function renderTimeline(item) {
+        const vs = getVis(item.id, { zoom: 1, idx: 0 });
+        const ev = item.visual.events[vs.idx] || item.visual.events[0];
+        const accent = item.war === 'ww1' ? 'bg-ww1-horizon text-white border-ww1-horizon' : 'bg-ww2-crimson text-white border-ww2-crimson';
+
+        return `
+          <div class="space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-2 text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono uppercase opacity-75">Zoom :</span>
+                ${[1, 2, 4].map(z => `<button type="button" onclick="setTimelineZoom('${item.id}', ${z})" class="px-2.5 py-1 rounded border font-mono ${vs.zoom === z ? accent : 'border-current/25'}">${z}×</button>`).join('')}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" ${vs.idx === 0 ? 'disabled' : ''} onclick="setTimelineIdx('${item.id}', ${vs.idx - 1})" class="px-2 py-1 rounded border border-current/20 disabled:opacity-35">← Précédent</button>
+                <span class="font-mono">${vs.idx + 1} / ${item.visual.events.length}</span>
+                <button type="button" ${vs.idx >= item.visual.events.length - 1 ? 'disabled' : ''} onclick="setTimelineIdx('${item.id}', ${vs.idx + 1})" class="px-2 py-1 rounded border border-current/20 disabled:opacity-35">Suivant →</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto pb-3 border rounded-lg border-current/15 bg-black/[0.02] dark:bg-white/[0.02]">
+              <div class="relative h-36 px-6 pt-5 transition-all" style="width:${vs.zoom * 100}%; min-width:100%;">
+                <div class="absolute left-6 right-6 top-16 h-0.5 bg-current/25"></div>
+                <div class="flex justify-between text-[11px] font-mono opacity-65"><span>${esc(item.visual.startLabel)}</span><span>${esc(item.visual.endLabel)}</span></div>
+                ${item.visual.events.map((e, i) => `
+                  <button type="button" onclick="setTimelineIdx('${item.id}', ${i})" style="left:calc(${e.pos}% * 0.92 + 4%)" class="absolute top-11 -translate-x-1/2 flex flex-col items-center">
+                    <span class="text-[10px] font-mono whitespace-nowrap mb-1 px-1.5 py-0.5 rounded ${i === vs.idx ? accent : 'bg-white/85 dark:bg-black/70 opacity-80'}">${esc(e.dateLabel)}</span>
+                    <span class="w-3.5 h-3.5 rounded-full border-2 ${i === vs.idx ? accent + ' scale-125' : 'bg-white dark:bg-stone-900 border-current/60'}"></span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="p-4 rounded-lg border border-current/15 bg-black/[0.025] dark:bg-white/[0.03] space-y-1.5">
+              <div class="flex flex-wrap justify-between gap-2 text-xs">
+                <span class="font-mono font-semibold uppercase opacity-80">${esc(ev.dateLabel)}</span>
+                <span class="px-2 py-0.5 rounded-full border border-current/20">${esc(ev.actor)}</span>
+              </div>
+              <h4 class="font-serif text-lg font-semibold">${esc(ev.title)}</h4>
+              <p class="text-sm opacity-90 leading-relaxed">${esc(ev.summary)}</p>
+              <p class="text-xs opacity-80 border-t border-current/10 pt-2"><strong class="font-mono uppercase mr-1">Conséquence :</strong>${esc(ev.impact)}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderDiagram(item) {
+        const vs = getVis(item.id, { spotId: item.visual.hotspots[0].id });
+        const active = item.visual.hotspots.find(h => h.id === vs.spotId) || item.visual.hotspots[0];
+        const pinActive = 'bg-ww1-horizon text-white ring-4 ring-ww1-horizon/30';
+
+        return `
+          <div class="space-y-4">
+            <div class="relative rounded-lg border border-current/20 overflow-hidden bg-stone-200/50 dark:bg-stone-900/70">
+              <svg viewBox="0 0 800 380" class="w-full h-auto block" role="img" aria-label="Coupe schématique d’un secteur de tranchées">
+                <rect x="0" y="0" width="800" height="145" class="fill-sky-100/70 dark:fill-slate-800/70" />
+                <path d="M 0,145 L 220,145 L 245,115 L 270,115 L 285,180 L 295,180 L 295,225 L 335,225 L 345,145 L 485,145 L 500,220 L 535,220 L 545,145 L 650,145 L 665,215 L 700,215 L 710,145 L 800,145 L 800,380 L 0,380 Z" class="fill-amber-900/30 dark:fill-amber-950/60 stroke-amber-900/60" stroke-width="2" />
+                <rect x="298" y="218" width="34" height="6" class="fill-amber-800" />
+                <rect x="242" y="106" width="26" height="10" rx="2" class="fill-stone-500" />
+                <path d="M 335,215 L 385,285 L 435,285 L 435,325 L 360,325 L 335,250 Z" class="fill-stone-900/30 dark:fill-black/55 stroke-amber-800" stroke-width="2" />
+                <text x="85" y="135" text-anchor="middle" class="fill-current text-[11px] font-mono opacity-65">NO MAN’S LAND</text>
+                <text x="315" y="95" text-anchor="middle" class="fill-current text-[11px] font-mono opacity-65">1re LIGNE</text>
+                <text x="518" y="135" text-anchor="middle" class="fill-current text-[11px] font-mono opacity-65">BOYAU</text>
+                <text x="682" y="135" text-anchor="middle" class="fill-current text-[11px] font-mono opacity-65">SOUTIEN</text>
+              </svg>
+              ${item.visual.hotspots.map(h => `
+                <button type="button" onclick="setDiagramSpot('${item.id}', '${h.id}')" style="left:${h.x}%; top:${h.y}%" aria-label="${esc(h.title)}" class="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full text-xs font-mono font-bold flex items-center justify-center shadow ${h.id === active.id ? pinActive + ' scale-110 z-10' : 'bg-white dark:bg-stone-800 border-2 border-current/70'}">${h.n}</button>
+              `).join('')}
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${item.visual.hotspots.map(h => `<button type="button" onclick="setDiagramSpot('${item.id}', '${h.id}')" class="text-xs px-2.5 py-1 rounded border ${h.id === active.id ? 'border-current font-semibold bg-black/5 dark:bg-white/10' : 'border-current/20 opacity-75'}">${h.n}. ${esc(h.title)}</button>`).join('')}
+            </div>
+            <div class="p-4 rounded-lg border border-current/20 bg-black/[0.025] dark:bg-white/[0.04] space-y-1">
+              <div class="flex flex-wrap justify-between gap-2"><h4 class="font-serif text-lg font-semibold">${active.n}. ${esc(active.title)}</h4><span class="font-mono text-xs opacity-75">${esc(active.role)}</span></div>
+              <p class="text-sm opacity-90 leading-relaxed">${esc(active.detail)}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderChart(item) {
+        const vs = getVis(item.id, { activeId: item.visual.data[0].id, showCiv: true });
+        const maxVal = Math.max(...item.visual.data.map(d => d.v1 + (vs.showCiv ? d.v2 : 0)), 1);
+        const active = item.visual.data.find(d => d.id === vs.activeId) || item.visual.data[0];
+
+        return `
+          <div class="space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-2 text-xs">
+              <div class="flex flex-wrap gap-4">
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-ww1-horizon"></span>${esc(item.visual.primaryLabel)}</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-700/70"></span>${esc(item.visual.secondaryLabel)}</span>
+              </div>
+              <button type="button" onclick="toggleChartCiv('${item.id}')" class="px-2.5 py-1 rounded border border-current/25">${vs.showCiv ? 'Masquer pertes civiles' : 'Afficher pertes civiles'}</button>
+            </div>
+            <div class="space-y-2">
+              ${item.visual.data.map(d => {
+                const p1 = (d.v1 / maxVal) * 100;
+                const p2 = vs.showCiv ? (d.v2 / maxVal) * 100 : 0;
+                return `
+                  <button type="button" onclick="setChartActive('${item.id}', '${d.id}')" class="w-full text-left p-2 rounded-md border ${d.id === active.id ? 'border-current/40 bg-black/[0.04] dark:bg-white/[0.06]' : 'border-transparent hover:bg-black/[0.02]'}">
+                    <div class="flex flex-wrap justify-between gap-2 text-xs mb-1">
+                      <span class="font-semibold">${esc(d.label)}</span>
+                      <span class="font-mono text-[11px] opacity-80">${esc(d.t1)}${vs.showCiv ? ' · ' + esc(d.t2) : ''}</span>
+                    </div>
+                    <div class="h-5 w-full rounded bg-black/10 dark:bg-white/10 overflow-hidden flex">
+                      <div class="h-full bg-ww1-horizon" style="width:${Math.max(p1, 1)}%"></div>
+                      ${p2 > 0 ? `<div class="h-full bg-amber-700/70" style="width:${p2}%"></div>` : ''}
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="p-3.5 rounded-lg border border-current/20 bg-black/[0.03] dark:bg-white/[0.04] text-xs space-y-1">
+              <div class="flex justify-between gap-2"><span class="font-serif text-base font-semibold">${esc(active.label)}</span><span class="font-mono opacity-75">${esc(active.camp)}</span></div>
+              <p class="font-mono text-[11px]">${esc(active.t1)} | ${esc(active.t2)}</p>
+              <p class="opacity-90 leading-relaxed">${esc(active.note)}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderComparator(item) {
+        const vs = getVis(item.id, { split: 50, tid: item.visual.territories[1].id });
+        const sel = item.visual.territories.find(t => t.id === vs.tid) || item.visual.territories[0];
+        const svgLayer = (mode) => `
+          <svg viewBox="0 0 760 440" class="w-full h-auto block">
+            <rect width="760" height="440" class="fill-stone-200/40 dark:fill-stone-900/60" />
+            ${item.visual.territories.map(t => `
+              <g onclick="setCompTerritory('${item.id}', '${t.id}')" class="cursor-pointer">
+                <path d="${t.path}" fill="${mode === 'b' ? t.b : t.a}" fill-opacity="0.86" stroke="${t.id === sel.id ? '#FFFFFF' : 'rgba(255,255,255,0.55)'}" stroke-width="${t.id === sel.id ? 2.5 : 1.2}" />
+                <text x="${t.x}" y="${t.y}" text-anchor="middle" class="fill-white text-[9.5px] font-semibold pointer-events-none" style="text-shadow:0 1px 2px rgba(0,0,0,0.85)">${esc(t.name)}</text>
+              </g>
+            `).join('')}
+          </svg>
+        `;
+
+        return `
+          <div class="space-y-4">
+            <div class="text-xs p-2.5 rounded border border-amber-700/30 bg-amber-500/10">
+              <strong class="font-mono uppercase mr-1.5">Carte schématique</strong> Déplacez le curseur pour comparer 1914 et 1923, et cliquez sur un pays pour lire sa transformation.
+            </div>
+            <div class="flex flex-wrap justify-between gap-2 text-xs font-mono">
+              <span class="px-2 py-1 rounded bg-black/10 dark:bg-white/10">${esc(item.visual.beforeLabel)}</span>
+              <span class="px-2 py-1 rounded bg-ww1-horizon/20 text-ww1-horizon font-semibold">${esc(item.visual.afterLabel)}</span>
+            </div>
+            <div class="relative rounded-lg border border-current/20 overflow-hidden select-none">
+              <div>${svgLayer('a')}</div>
+              <div id="comp-before-${item.id}" class="absolute inset-0 pointer-events-none" style="clip-path:inset(0 ${100 - vs.split}% 0 0)">${svgLayer('b')}</div>
+              <div id="comp-line-${item.id}" class="absolute top-0 bottom-0 w-0.5 bg-white shadow pointer-events-none" style="left:${vs.split}%"></div>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="font-mono opacity-75">${esc(item.visual.beforeShort)}</span>
+              <input type="range" min="0" max="100" value="${vs.split}" oninput="updateCompSplit('${item.id}', this.value)" aria-label="Comparateur avant après" class="w-full accent-ww1-horizon cursor-pointer" />
+              <span class="font-mono opacity-75">${esc(item.visual.afterShort)}</span>
+            </div>
+            <div class="p-3.5 rounded-lg border border-current/20 bg-black/[0.025] dark:bg-white/[0.04] text-xs grid sm:grid-cols-2 gap-3">
+              <div><span class="font-mono uppercase opacity-65 block mb-0.5">Avant (${esc(item.visual.beforeShort)})</span><p class="font-semibold">${esc(sel.name)}</p><p class="opacity-90">${esc(sel.bs)}</p></div>
+              <div class="sm:border-l sm:border-current/15 sm:pl-3"><span class="font-mono uppercase opacity-65 block mb-0.5">Après (${esc(item.visual.afterShort)})</span><p class="font-semibold">${esc(sel.name)}</p><p class="opacity-90">${esc(sel.as)}</p></div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderMap(item) {
+        const vs = getVis(item.id, { stepIdx: 0, regionId: 'france-nord', playing: false });
+        const step = item.visual.steps[vs.stepIdx] || item.visual.steps[0];
+        const selReg = item.visual.regions.find(r => r.id === vs.regionId);
+
+        return `
+          <div class="space-y-4">
+            <div class="text-xs p-2.5 rounded border border-amber-700/30 bg-amber-500/10">
+              <strong class="font-mono uppercase mr-1.5">Carte schématique</strong> ${esc(item.visual.schematicNote)}
+            </div>
+            <div class="p-3 rounded-lg border border-current/15 bg-black/[0.02] dark:bg-white/[0.02] space-y-2.5">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <div><span class="font-mono text-xs uppercase opacity-75">${esc(step.date)}</span><h4 class="font-serif text-base font-semibold">${esc(step.title)}</h4></div>
+                <button type="button" onclick="toggleMapPlay('${item.id}')" class="px-3 py-1.5 text-xs rounded border border-current/25">${vs.playing ? 'Pause' : 'Animer'}</button>
+              </div>
+              <input type="range" min="0" max="${item.visual.steps.length - 1}" step="1" value="${vs.stepIdx}" oninput="setMapStep('${item.id}', Number(this.value))" aria-label="Curseur temporel" class="w-full accent-ww2-crimson cursor-pointer" />
+              <div class="flex flex-wrap justify-between gap-1 text-[11px] font-mono">
+                ${item.visual.steps.map((s, i) => `<button type="button" onclick="setMapStep('${item.id}', ${i})" class="px-1.5 py-0.5 rounded ${i === vs.stepIdx ? 'font-bold underline' : 'opacity-65'}">${esc(s.date)}</button>`).join('')}
+              </div>
+              <p class="text-xs opacity-90">${esc(step.summary)}</p>
+            </div>
+            <div class="rounded-lg border border-current/15 overflow-hidden bg-sky-950/10 dark:bg-slate-950/70">
+              <svg viewBox="0 0 800 500" class="w-full h-auto block">
+                <text x="24" y="28" class="fill-current opacity-40 text-[11px] font-mono">CARTE SCHÉMATIQUE · ${esc(step.date.toUpperCase())}</text>
+                ${item.visual.regions.map(r => {
+                  const camp = step.states[r.id] || 'neutral';
+                  const color = item.visual.legend[camp].color;
+                  return `
+                    <g onclick="setMapRegion('${item.id}', '${r.id}')" class="cursor-pointer">
+                      <path d="${r.path}" fill="${color}" fill-opacity="${r.id === vs.regionId ? 0.96 : 0.78}" stroke="${r.id === vs.regionId ? '#FFF' : 'rgba(255,255,255,0.45)'}" stroke-width="${r.id === vs.regionId ? 2.5 : 1.2}" />
+                      <text x="${r.x}" y="${r.y}" text-anchor="middle" class="fill-white text-[10px] font-semibold pointer-events-none" style="text-shadow:0 1px 2px rgba(0,0,0,0.8)">${esc(r.name)}</text>
+                    </g>
+                  `;
+                }).join('')}
+              </svg>
+            </div>
+            ${selReg ? `<div class="text-xs p-3 rounded border border-current/15 bg-black/[0.03] dark:bg-white/[0.04]"><strong>${esc(selReg.name)}</strong> — <span class="font-mono">${esc(item.visual.legend[step.states[selReg.id] || 'neutral'].label)}</span></div>` : ''}
+            <div class="flex flex-wrap gap-3 text-xs">
+              ${Object.values(item.visual.legend).map(l => `<span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm" style="background:${l.color}"></span>${esc(l.label)}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderCards(item) {
+        const vs = getVis(item.id, { open: [item.visual.cards[0].id] });
+        const allOpen = vs.open.length === item.visual.cards.length;
+        const badge = 'bg-ww2-crimson/15 text-ww2-crimson dark:text-red-300';
+
+        return `
+          <div class="space-y-3">
+            <div class="flex justify-between items-center text-xs">
+              <span class="opacity-80">Cliquez sur chaque étape pour afficher le détail historique.</span>
+              <button type="button" onclick="toggleAllCards('${item.id}')" class="px-2.5 py-1 rounded border border-current/25">${allOpen ? 'Tout replier' : 'Tout déplier'}</button>
+            </div>
+            <div class="space-y-2.5">
+              ${item.visual.cards.map(c => {
+                const open = vs.open.includes(c.id);
+                return `
+                  <div class="rounded-lg border border-current/20 bg-black/[0.02] dark:bg-white/[0.03] overflow-hidden">
+                    <button type="button" onclick="toggleCard('${item.id}', '${c.id}')" aria-expanded="${open}" class="w-full text-left p-3.5 flex justify-between items-start gap-3">
+                      <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono"><span class="px-2 py-0.5 rounded font-semibold ${badge}">${esc(c.phase)}</span><span class="opacity-75">${esc(c.period)}</span></div>
+                        <h4 class="font-serif text-base sm:text-lg font-semibold">${esc(c.title)}</h4>
+                        <p class="text-xs font-mono opacity-85">${esc(c.stat)}</p>
+                      </div>
+                      <span class="font-mono text-sm">${open ? '▲' : '▼'}</span>
+                    </button>
+                    ${open ? `<div class="px-4 pb-4 pt-2 border-t border-current/10 text-sm leading-relaxed opacity-90">${esc(c.summary)}</div>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderVisual(item) {
+        switch (item.format) {
+          case 'timeline': return renderTimeline(item);
+          case 'diagram': return renderDiagram(item);
+          case 'chart': return renderChart(item);
+          case 'comparator': return renderComparator(item);
+          case 'map': return renderMap(item);
+          case 'cards': return renderCards(item);
+        }
+      }
+
+      /* =========================================================
+         CONTRÔLEURS INTERACTIFS
+         ========================================================= */
+      window.setTimelineZoom = (id, z) => { getVis(id, {}).zoom = z; render(); };
+      window.setTimelineIdx = (id, i) => { getVis(id, {}).idx = i; render(); };
+      window.setDiagramSpot = (id, s) => { getVis(id, {}).spotId = s; render(); };
+      window.setChartActive = (id, a) => { getVis(id, {}).activeId = a; render(); };
+      window.toggleChartCiv = (id) => { const v = getVis(id, { showCiv: true }); v.showCiv = !v.showCiv; render(); };
+      window.setCompTerritory = (id, t) => { getVis(id, {}).tid = t; render(); };
+      window.updateCompSplit = (id, val) => {
+        getVis(id, {}).split = Number(val);
+        const b = document.getElementById('comp-before-' + id);
+        const l = document.getElementById('comp-line-' + id);
+        if (b) b.style.clipPath = `inset(0 ${100 - val}% 0 0)`;
+        if (l) l.style.left = val + '%';
+      };
+      window.setMapStep = (id, idx) => { stopMapAnimation(); getVis(id, {}).stepIdx = idx; render(); };
+      window.setMapRegion = (id, reg) => { getVis(id, {}).regionId = reg; render(); };
+      window.toggleMapPlay = (id) => {
+        const vs = getVis(id, { stepIdx: 0, playing: false });
+        if (vs.playing) { stopMapAnimation(); render(); return; }
+        vs.playing = true;
+        render();
+        const item = INFOGRAPHICS.find(x => x.id === id);
+        mapTimer = setInterval(() => {
+          if (vs.stepIdx >= item.visual.steps.length - 1) { stopMapAnimation(); render(); return; }
+          vs.stepIdx++;
+          render();
+        }, 2000);
+      };
+      window.toggleCard = (id, cid) => {
+        const vs = getVis(id, { open: [] });
+        vs.open = vs.open.includes(cid) ? vs.open.filter(x => x !== cid) : [...vs.open, cid];
+        render();
+      };
+      window.toggleAllCards = (id) => {
+        const item = INFOGRAPHICS.find(x => x.id === id);
+        const vs = getVis(id, { open: [] });
+        vs.open = vs.open.length === item.visual.cards.length ? [] : item.visual.cards.map(c => c.id);
+        render();
+      };
+
+      /* =========================================================
+         RENDU DES PAGES (ACCUEIL & DOSSIERS WW1 / WW2)
+         ========================================================= */
+      function renderHeader() {
+        const btn = 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition';
+        return `
+          <header class="sticky top-0 z-40 border-b border-stone-300/80 dark:border-stone-800 backdrop-blur bg-stone-50/90 dark:bg-stone-950/90">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+              <button type="button" onclick="navigate('home')" class="text-left">
+                <span class="font-serif text-base sm:text-lg font-semibold block leading-none">Atlas 1914–1945</span>
+                <span class="font-mono text-[10px] uppercase tracking-widest opacity-65">Infographies historiques</span>
+              </button>
+              <nav class="flex items-center gap-1 sm:gap-2">
+                <button type="button" onclick="navigate('home')" class="${btn} ${state.route === 'home' ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'hover:bg-stone-200 dark:hover:bg-stone-800'}">Accueil</button>
+                <button type="button" onclick="navigate('ww1')" class="${btn} ${state.route === 'ww1' ? 'bg-ww1-horizon text-white' : 'hover:bg-ww1-surface dark:hover:bg-ww1-surfaceDark'}">1914–1918</button>
+                <button type="button" onclick="navigate('ww2')" class="${btn} ${state.route === 'ww2' ? 'bg-ww2-crimson text-white' : 'hover:bg-ww2-surface dark:hover:bg-ww2-surfaceDark'}">1939–1945</button>
+                <button type="button" onclick="toggleTheme()" aria-label="Changer de thème" class="ml-1 px-2.5 py-1.5 rounded-md border border-stone-300 dark:border-stone-700 text-xs font-mono">
+                  ${state.theme === 'light' ? 'Sombre' : 'Clair'}
+                </button>
+              </nav>
+            </div>
+          </header>
+        `;
+      }
+
+      function renderHome() {
+        const m = HOME_TIMELINE[state.milestoneIdx];
+        const ww1Count = INFOGRAPHICS.filter(i => i.war === 'ww1').length;
+        const ww2Count = INFOGRAPHICS.filter(i => i.war === 'ww2').length;
+
+        return `
+          <main class="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-10">
+            <section>
+              <p class="font-mono text-xs uppercase tracking-[0.2em] opacity-70 mb-3">Dossier documentaire & cartographie interactive</p>
+              <h1 class="font-serif text-4xl sm:text-5xl font-semibold tracking-tight max-w-4xl mb-4">Les deux guerres mondiales : comprendre 1914–1945 par l’infographie</h1>
+              <p class="text-base sm:text-lg opacity-85 max-w-3xl leading-relaxed">Édition autonome interactive présentant l’architecture complète, la frise 1914–1945 et les 6 formats visuels interactifs sourcés.</p>
+            </section>
+
+            <section class="grid md:grid-cols-2 gap-6">
+              <div class="rounded-xl border border-ww1-border dark:border-ww1-borderDark bg-ww1-paper dark:bg-ww1-paperDark p-6 sm:p-8 flex flex-col justify-between">
+                <div>
+                  <div class="flex justify-between items-center gap-2 mb-3">
+                    <span class="font-mono text-xs uppercase tracking-widest text-ww1-sepia font-semibold">1914 – 1918</span>
+                    <span class="text-xs font-mono px-2 py-0.5 rounded bg-ww1-horizon/15 text-ww1-horizon">${ww1Count} infographies actives</span>
+                  </div>
+                  <h2 class="font-serif text-3xl font-semibold mb-3">Première Guerre mondiale</h2>
+                  <p class="text-sm opacity-85 mb-6 leading-relaxed">De l’engrenage de juillet 1914 aux tranchées, aux pertes humaines et au redécoupage des empires européens.</p>
+                </div>
+                <button type="button" onclick="navigate('ww1')" class="px-5 py-3 rounded-lg bg-ww1-horizon text-white font-medium text-sm w-fit">Explorer 1914–1918 →</button>
+              </div>
+
+              <div class="rounded-xl border border-ww2-border dark:border-ww2-borderDark bg-ww2-paper dark:bg-ww2-paperDark p-6 sm:p-8 flex flex-col justify-between">
+                <div>
+                  <div class="flex justify-between items-center gap-2 mb-3">
+                    <span class="font-mono text-xs uppercase tracking-widest text-ww2-crimson font-semibold">1939 – 1945</span>
+                    <span class="text-xs font-mono px-2 py-0.5 rounded bg-ww2-crimson/15 text-ww2-crimson">${ww2Count} infographies actives</span>
+                  </div>
+                  <h2 class="font-serif text-3xl font-semibold mb-3">Seconde Guerre mondiale</h2>
+                  <p class="text-sm opacity-85 mb-6 leading-relaxed">Des conquêtes de l’Axe au retournement allié de 1942–1945 et à la mise en œuvre de la Shoah.</p>
+                </div>
+                <button type="button" onclick="navigate('ww2')" class="px-5 py-3 rounded-lg bg-ww2-crimson text-white font-medium text-sm w-fit">Explorer 1939–1945 →</button>
+              </div>
+            </section>
+
+            <section class="rounded-xl border border-stone-300 dark:border-stone-800 bg-white dark:bg-stone-900 p-6 sm:p-8">
+              <h2 class="font-serif text-2xl font-semibold mb-4">Frise continue 1914–1945 : d’une guerre à l’autre</h2>
+              <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2 mb-6">
+                ${HOME_TIMELINE.map((item, i) => {
+                  const active = i === state.milestoneIdx;
+                  const cls = item.war === 'ww1' ? 'border-ww1-horizon bg-ww1-horizon text-white' : item.war === 'ww2' ? 'border-ww2-crimson bg-ww2-crimson text-white' : 'border-stone-700 bg-stone-800 text-white';
+                  return `<button type="button" onclick="state.milestoneIdx=${i};render()" class="p-2.5 rounded-lg border text-left ${active ? cls : 'border-stone-300 dark:border-stone-700'}"><span class="font-mono text-xs font-bold block">${item.year}</span><span class="text-[11px] line-clamp-2 opacity-90">${esc(item.title)}</span></button>`;
+                }).join('')}
+              </div>
+              <div class="p-5 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950/60">
+                <span class="font-mono text-xs uppercase opacity-75 block mb-1">${esc(m.date)}</span>
+                <h3 class="font-serif text-xl font-semibold mb-1.5">${esc(m.title)}</h3>
+                <p class="text-sm opacity-90 leading-relaxed">${esc(m.summary)}</p>
+              </div>
+            </section>
+          </main>
+        `;
+      }
+
+      function renderWar(war) {
+        const warItems = INFOGRAPHICS.filter(i => i.war === war);
+        const cats = CATEGORIES[war];
+        const readList = state.readIds[war] || [];
+        const pct = warItems.length ? Math.round((readList.filter(id => warItems.some(w => w.id === id)).length / warItems.length) * 100) : 0;
+
+        const filtered = warItems.filter(item => {
+          if (state.category !== 'all' && item.category !== state.category) return false;
+          if (state.format !== 'all' && item.format !== state.format) return false;
+          const q = state.search.trim().toLowerCase();
+          if (!q) return true;
+          return item.title.toLowerCase().includes(q) || item.shortExplanation.toLowerCase().includes(q) || item.keyFacts.some(f => f.toLowerCase().includes(q));
+        });
+
+        const pageBg = war === 'ww1' ? 'bg-ww1-paper dark:bg-ww1-paperDark' : 'bg-ww2-paper dark:bg-ww2-paperDark';
+        const barBg = war === 'ww1' ? 'bg-ww1-horizon' : 'bg-ww2-crimson';
+        const cardBg = war === 'ww1' ? 'bg-ww1-surface/70 dark:bg-ww1-surfaceDark/80 border-ww1-border dark:border-ww1-borderDark' : 'bg-ww2-surface/70 dark:bg-ww2-surfaceDark/85 border-ww2-border dark:border-ww2-borderDark';
+
+        return `
+          <main class="min-h-[calc(100vh-4rem)] pb-16 ${pageBg}">
+            <section class="border-b border-current/15">
+              <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+                <div>
+                  <p class="font-mono text-xs uppercase tracking-widest opacity-75 mb-1.5">${war === 'ww1' ? '1914 – 1918 · Sépia & Bleu Horizon' : '1939 – 1945 · Anthracite & Rouge Sombre'}</p>
+                  <h1 class="font-serif text-3xl sm:text-4xl font-semibold">${war === 'ww1' ? 'Première Guerre mondiale' : 'Seconde Guerre mondiale'}</h1>
+                </div>
+                <div class="w-full lg:w-80 p-3.5 rounded-lg border border-current/20 bg-black/[0.03] dark:bg-white/[0.04]">
+                  <div class="flex justify-between text-xs mb-1.5 font-mono"><span>PROGRESSION</span><span>${readList.length} / ${warItems.length} (${pct}%)</span></div>
+                  <div class="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden"><div class="h-full ${barBg}" style="width:${pct}%"></div></div>
+                </div>
+              </div>
+            </section>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-8 grid lg:grid-cols-12 gap-8">
+              <aside class="lg:col-span-3 space-y-4">
+                <div class="lg:sticky lg:top-20 rounded-xl border border-current/20 p-4 bg-black/[0.02] dark:bg-white/[0.03] space-y-3">
+                  <h2 class="font-serif text-lg font-semibold">Sommaire</h2>
+                  ${cats.map(c => {
+                    const list = warItems.filter(i => i.category === c.id);
+                    return `
+                      <div>
+                        <button type="button" onclick="state.category=state.category==='${c.id}'?'all':'${c.id}';render()" class="w-full text-left font-serif font-semibold text-sm flex justify-between px-2 py-1 rounded ${state.category === c.id ? 'bg-black/10 dark:bg-white/10' : ''}">
+                          <span>${esc(c.title)}</span><span class="font-mono text-[11px] opacity-70">${list.length}</span>
+                        </button>
+                        <ul class="pl-3 mt-1 space-y-1 text-xs border-l border-current/15">
+                          ${list.map(i => `<li><a href="#${i.id}" class="hover:underline">${readList.includes(i.id) ? '✓ ' : ''}${esc(i.title)}</a></li>`).join('')}
+                        </ul>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </aside>
+
+              <div class="lg:col-span-9 space-y-6">
+                <div class="p-4 rounded-xl border border-current/20 bg-black/[0.02] dark:bg-white/[0.03] space-y-3">
+                  <input type="search" value="${esc(state.search)}" oninput="state.search=this.value;render()" placeholder="Rechercher un événement, une date, un chiffre..." class="w-full px-3 py-2 text-sm rounded-lg border border-current/20 bg-white/75 dark:bg-black/30" />
+                  <div class="flex flex-wrap gap-2 text-xs">
+                    <select onchange="state.format=this.value;render()" class="px-2.5 py-1 rounded border border-current/25 bg-white/80 dark:bg-stone-900">
+                      <option value="all" ${state.format === 'all' ? 'selected' : ''}>Tous les formats</option>
+                      ${Object.entries(FORMAT_LABELS).map(([k, v]) => `<option value="${k}" ${state.format === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}
+                    </select>
+                    <button type="button" onclick="state.search='';state.category='all';state.format='all';render()" class="px-2.5 py-1 rounded border border-current/25">Réinitialiser</button>
+                  </div>
+                </div>
+
+                ${filtered.map(item => {
+                  const isRead = readList.includes(item.id);
+                  const catTitle = cats.find(c => c.id === item.category)?.title || item.category;
+                  return `
+                    <article id="${item.id}" class="rounded-xl border p-5 sm:p-7 shadow-sm scroll-mt-24 ${cardBg}">
+                      <header class="flex flex-wrap justify-between items-start gap-3 pb-4 mb-5 border-b border-current/15">
+                        <div>
+                          <div class="flex flex-wrap items-center gap-2 text-xs mb-1">
+                            <span class="font-mono uppercase opacity-75">${esc(catTitle)}</span> ·
+                            <span class="px-2 py-0.5 rounded border border-current/25 font-medium">${esc(FORMAT_LABELS[item.format])}</span>
+                            <span class="font-mono opacity-80">${esc(item.dates)}</span>
+                          </div>
+                          <h3 class="font-serif text-2xl sm:text-3xl font-semibold">${esc(item.title)}</h3>
+                        </div>
+                        <button type="button" onclick="toggleRead('${item.war}', '${item.id}')" class="px-3 py-1.5 rounded-full border text-xs font-medium ${isRead ? 'bg-emerald-700 text-white border-emerald-700' : 'border-current/25'}">
+                          ${isRead ? '✓ Lu' : 'Marquer comme lu'}
+                        </button>
+                      </header>
+                      <div class="mb-5 p-3.5 rounded-lg border border-current/15 bg-black/[0.02] text-sm opacity-90">${esc(item.historicalContext)}</div>
+                      <section class="mb-6">${renderVisual(item)}</section>
+                      <div class="grid lg:grid-cols-12 gap-5 pt-5 border-t border-current/15">
+                        <div class="lg:col-span-7 space-y-2">
+                          <h4 class="font-mono text-xs uppercase font-semibold opacity-80">3 faits clés</h4>
+                          <ol class="space-y-2 text-sm">${item.keyFacts.map((f, idx) => `<li class="flex gap-2"><span class="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 h-fit">0${idx + 1}</span><span>${esc(f)}</span></li>`).join('')}</ol>
+                        </div>
+                        <div class="lg:col-span-5 space-y-2">
+                          <h4 class="font-mono text-xs uppercase font-semibold opacity-80">Analyse</h4>
+                          <p class="text-sm opacity-90 leading-relaxed">${esc(item.shortExplanation)}</p>
+                        </div>
+                      </div>
+                      <footer class="mt-5 pt-4 border-t border-current/10 text-xs opacity-80">
+                        <strong class="font-mono uppercase mr-2">Sources :</strong> ${item.sources.map(esc).join(' · ')}
+                      </footer>
+                    </article>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </main>
+        `;
+      }
+
+      function render() {
+        const root = document.getElementById('app');
+        const activeTag = document.activeElement?.tagName;
+        const wasSearch = activeTag === 'INPUT' && document.activeElement.type === 'search';
+        const selStart = wasSearch ? document.activeElement.selectionStart : null;
+
+        root.innerHTML =
+          renderHeader() +
+          (state.route === 'home' ? renderHome() : renderWar(state.route));
+
+        if (wasSearch) {
+          const inp = root.querySelector('input[type="search"]');
+          if (inp) { inp.focus(); inp.setSelectionRange(selStart, selStart); }
+        }
+      }
+
+      render();
+    </script>
+  </body>
+</html>
